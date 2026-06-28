@@ -412,6 +412,27 @@ impl Rng {
         (self.gen_u64() >> 1) as f64 * MUL
     }
 
+    /// Generates a random `f64` in range `0..=1`. Unlike f64_inclusive, this is
+    /// able to generate (with correct probability) any representable f64 in this
+    /// range.
+    pub fn f64_full_precision_inclusive(&mut self) -> f64 {
+        const MUL: f64 = 1.0 / (1u64 << 63) as f64;
+        const MASK: u64 = (1u64 << 63) - (1u64 << 54);
+
+        let mut mul = MUL;
+        loop {
+            let u = self.gen_u64() >> 1;
+            if u & MASK != 0 {
+                return (u | 1) as f64 * mul;
+            } else if u != 0 {
+                let v = self.gen_u64() >> 1;
+                return ((u as f64) + (v | 1) as f64 * MUL) * mul;
+            } else {
+                mul *= MUL;
+            }
+        }
+    }
+
     /// Generates a random `f64` in range `0..1`.
     ///
     /// Function `f64_inclusive()` is a little simpler and faster, so default

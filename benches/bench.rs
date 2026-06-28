@@ -92,6 +92,57 @@ fn f32_fastrand(b: &mut Bencher) {
 }
 
 #[bench]
+fn f64_fastrand(b: &mut Bencher) {
+    let mut rng = fastrand::Rng::new();
+    b.iter(|| {
+        // f32 sum unrolled 2x to hide f32-add latency.
+        //
+        // Optimal amount of unrolling is somewhat sensitive to CPU and algorithm.
+        // Variously could be 2x, 3x, or 4x unrolling. On AArch64 and x86-64 on the
+        // current algorithm, 2x seems to be optimal on this benchmark.
+        let mut sum = 0.0;
+        for _ in 0..5_000 {
+            sum += rng.f64() + rng.f64();
+        }
+        sum
+    })
+}
+
+#[bench]
+fn f64_inclusive_fastrand(b: &mut Bencher) {
+    let mut rng = fastrand::Rng::new();
+    b.iter(|| {
+        // f32 sum unrolled 2x to hide f32-add latency.
+        //
+        // Optimal amount of unrolling is somewhat sensitive to CPU and algorithm.
+        // Variously could be 2x, 3x, or 4x unrolling. On AArch64 and x86-64 on the
+        // current algorithm, 2x seems to be optimal on this benchmark.
+        let mut sum = 0.0;
+        for _ in 0..5_000 {
+            sum += rng.f64_inclusive() + rng.f64_inclusive();
+        }
+        sum
+    })
+}
+
+#[bench]
+fn f64_full_precision_fastrand(b: &mut Bencher) {
+    let mut rng = fastrand::Rng::new();
+    b.iter(|| {
+        // f32 sum unrolled 2x to hide f32-add latency.
+        //
+        // Optimal amount of unrolling is somewhat sensitive to CPU and algorithm.
+        // Variously could be 2x, 3x, or 4x unrolling. On AArch64 and x86-64 on the
+        // current algorithm, 2x seems to be optimal on this benchmark.
+        let mut sum = 0.0;
+        for _ in 0..5_000 {
+            sum += rng.f64_full_precision_inclusive() + rng.f64_full_precision_inclusive();
+        }
+        sum
+    })
+}
+
+#[bench]
 fn fill(b: &mut Bencher) {
     let mut rng = fastrand::Rng::new();
     b.iter(|| {
