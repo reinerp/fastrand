@@ -425,8 +425,9 @@ impl Rng {
             if u & MASK != 0 {
                 return (u | 1) as f64 * mul;
             } else if u != 0 {
-                let v = self.gen_u64() >> 1;
-                return ((u as f64) + (v | 1) as f64 * MUL) * mul;
+                let v = self.gen_u64() >> 11;
+                const MUL_V: f64 = 1.0 / (1u64 << 53) as f64;
+                return ((u as f64) + (v | 1) as f64 * MUL_V) * mul;
             } else {
                 mul *= MUL;
             }
