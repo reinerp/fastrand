@@ -128,7 +128,7 @@ pub use global_rng::*;
 
 /// A random number generator.
 #[derive(Debug, PartialEq, Eq)]
-pub struct Rng(u64);
+pub struct Rng(u128);
 
 impl Clone for Rng {
     /// Clones the generator by creating a new generator with the same seed.
@@ -149,13 +149,13 @@ impl Rng {
     fn gen_u64(&mut self) -> u64 {
         // Constants for WyRand taken from: https://github.com/wangyi-fudan/wyhash/blob/master/wyhash.h#L151
         // Updated for the final v4.2 implementation with improved constants for better entropy output.
-        const WY_CONST_0: u64 = 0x2d35_8dcc_aa6c_78a5;
-        const WY_CONST_1: u64 = 0x8bb8_4b93_962e_acc9;
+        const ADD: u128 = 0x2d358dccaa6c78a5_8bb84b93962eacc9;
 
-        let s = self.0.wrapping_add(WY_CONST_0);
-        self.0 = s;
-        let t = u128::from(s) * u128::from(s ^ WY_CONST_1);
-        (t as u64) ^ (t >> 64) as u64
+        self.0 = self.0.wrapping_add(ADD);
+        let lo = self.0 as u64;
+        let hi = (self.0 >> 64) as u64;
+        let t = (lo as u128).wrapping_mul((hi ^ lo) as u128);
+        (t as u64) ^ ((t >> 64) as u64)
     }
 
     /// Generates a random `u128`.
@@ -289,7 +289,7 @@ impl Rng {
     /// Creates a new random number generator with the initial seed.
     #[inline]
     #[must_use = "this creates a new instance of `Rng`; if you want to initialize the thread-local generator, use `fastrand::seed()` instead"]
-    pub const fn with_seed(seed: u64) -> Self {
+    pub const fn with_seed(seed: u128) -> Self {
         Rng(seed)
     }
 
@@ -319,7 +319,7 @@ impl Rng {
     #[inline]
     #[must_use = "this creates a new instance of `Rng`"]
     pub fn fork(&mut self) -> Self {
-        Rng::with_seed(self.gen_u64())
+        Rng::with_seed(self.gen_u128())
     }
 
     /// Generates a random `char` in range a-z and A-Z.
@@ -538,13 +538,13 @@ impl Rng {
 
     /// Initializes this generator with the given seed.
     #[inline]
-    pub fn seed(&mut self, seed: u64) {
+    pub fn seed(&mut self, seed: u128) {
         self.0 = seed;
     }
 
     /// Gives back **current** seed that is being held by this generator.
     #[inline]
-    pub fn get_seed(&self) -> u64 {
+    pub fn get_seed(&self) -> u128 {
         self.0
     }
 

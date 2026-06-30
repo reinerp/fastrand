@@ -7,7 +7,7 @@ use std::ops::RangeBounds;
 use std::vec::Vec;
 
 // Chosen by a fair roll of the dice.
-const DEFAULT_RNG_SEED: u64 = 0xef6f79ed30ba75a;
+const DEFAULT_RNG_SEED: u128 = 0xef6f79ed30ba75a_4d595df4d0f33173;
 
 impl Default for Rng {
     /// Initialize the `Rng` from the system's random number generator.
@@ -23,7 +23,8 @@ impl Rng {
     /// Creates a new random number generator.
     #[inline]
     pub fn new() -> Rng {
-        try_with_rng(Rng::fork).unwrap_or_else(|_| Rng::with_seed(0x4d595df4d0f33173))
+        try_with_rng(Rng::fork)
+            .unwrap_or_else(|_| Rng::with_seed(0x6b4e03423667dbb7_3b6e15454f0eb1ab))
     }
 }
 
@@ -69,13 +70,13 @@ impl Drop for RestoreOnDrop<'_> {
 
 /// Initializes the thread-local generator with the given seed.
 #[inline]
-pub fn seed(seed: u64) {
+pub fn seed(seed: u128) {
     with_rng(|r| r.seed(seed));
 }
 
 /// Gives back **current** seed that is being held by the thread-local generator.
 #[inline]
-pub fn get_seed() -> u64 {
+pub fn get_seed() -> u128 {
     with_rng(|r| r.get_seed())
 }
 
@@ -200,16 +201,13 @@ pub fn choose_multiple<I: IntoIterator>(source: I, amount: usize) -> Vec<I::Item
     any(target_arch = "wasm32", target_arch = "wasm64"),
     target_os = "unknown"
 )))]
-fn random_seed() -> Option<u64> {
-    use std::collections::hash_map::DefaultHasher;
-    use std::hash::{Hash, Hasher};
-    use std::thread;
-    use std::time::Instant;
+fn random_seed() -> Option<u128> {
+    use core::hash::BuildHasher as _;
+    use std::hash::{Hasher, RandomState};
 
-    let mut hasher = DefaultHasher::new();
-    Instant::now().hash(&mut hasher);
-    thread::current().id().hash(&mut hasher);
-    Some(hasher.finish())
+    let lo = RandomState::new().build_hasher().finish();
+    let hi = RandomState::new().build_hasher().finish();
+    Some((hi as u128) << 64 | lo as u128)
 }
 
 #[cfg(all(
